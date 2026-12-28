@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+
+# Benchmark data is NOT committed: CC BY-SA 4.0 share-alike, and it is large.
+# Reproduce with: python scripts/download_dataset.py
+data/*
+!data/.gitkeep
+
+# Run outputs
+runs/*
+!runs/.gitkeep
+.env
