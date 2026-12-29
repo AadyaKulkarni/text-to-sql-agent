@@ -6,7 +6,7 @@ schema, runs the query, inspects the result, and self-corrects when the SQL
 errors or returns something implausible.
 
 > **Status: complete and unmeasured.** All four phases are built, tested and
-> wired end to end — 288 tests, strict typing, CI green. **No model has been
+> wired end to end — 317 tests, strict typing, CI green. **No model has been
 > evaluated yet**, so there is no accuracy number anywhere in this README, and
 > the results tables below say so. [What it takes to produce them](#producing-the-numbers)
 > is one command once Ollama and the dataset are in place.
@@ -202,12 +202,14 @@ observable is "both sides returned one number and they differ".
 ```bash
 uv venv && uv pip install -e ".[dev,api]"
 
-uv run pytest -q                         # 288 tests
+uv run pytest -q                         # 317 tests
 uv run ruff check . && uv run mypy       # lint + strict types
 uv run python scripts/verify_harness.py  # prove the harness, no data or key needed
 ```
 
 ### Producing the numbers
+
+Step-by-step, with failure modes and what to check at each stage: **[docs/RUNBOOK.md](docs/RUNBOOK.md)**.
 
 ```bash
 # 1. Dataset. Prints the official sources; download and extract by hand.
