@@ -17,6 +17,8 @@ dev = [
     "pytest>=8.3.0",
     "ruff>=0.9.0",
     "mypy>=1.14.0",
+    # Required by fastapi.testclient for the API tests.
+    "httpx2>=0.28.0",
 ]
 
 [project.scripts]
