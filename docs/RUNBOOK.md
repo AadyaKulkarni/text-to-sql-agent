@@ -14,7 +14,7 @@ of it model inference. Nothing here costs money.
 ```bash
 uv venv
 uv pip install -e ".[dev,api]"
-uv run pytest -q                          # 317 tests
+uv run pytest -q                          # 333 tests
 uv run python scripts/verify_harness.py   # must print HARNESS VERIFICATION PASSED
 ```
 
@@ -117,6 +117,28 @@ Ten questions. What to look for, in order of importance:
 4. **Latency per question.** Multiply by 200 and by the eight configurations in
    the plan to estimate the full run. If that is more than a night, drop to the
    3B model or reduce the subset.
+
+---
+
+## 4b. Check the schema-linking ceiling
+
+```bash
+python scripts/diagnose_linking.py --root data/bird_mini_dev \
+    --subset subsets/bird_200.json --sweep 3 4 6 8 10
+```
+
+No model, about thirty seconds. It reports, for each `max_tables`, the fraction
+of questions where linking kept every table the gold SQL needs. That fraction is
+a hard ceiling: below it, questions cannot be answered at all, because the table
+is not in the prompt.
+
+Pick the smallest `max_tables` whose ceiling leaves the model room — tokens saved
+below that point are bought with questions that become impossible. If the ceiling
+is low even at a generous budget, the lexical linker is mismatching this schema's
+vocabulary, and that is a finding worth writing up rather than a knob to turn.
+
+Keep the output: after the ablations it tells you whether a weak schema-linking
+row was the linker's fault or the model's.
 
 ---
 
