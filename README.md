@@ -6,7 +6,7 @@ schema, runs the query, inspects the result, and self-corrects when the SQL
 errors or returns something implausible.
 
 > **Status: complete and unmeasured.** All four phases are built, tested and
-> wired end to end — 317 tests, strict typing, CI green. **No model has been
+> wired end to end — 333 tests, strict typing, CI green. **No model has been
 > evaluated yet**, so there is no accuracy number anywhere in this README, and
 > the results tables below say so. [What it takes to produce them](#producing-the-numbers)
 > is one command once Ollama and the dataset are in place.
@@ -175,6 +175,31 @@ the deltas between table rows are attributable to that one change.
 | `plausibility.py` | Suspicious-result heuristics | [0008](docs/decisions/0008-plausibility-check.md) |
 | `api.py` | FastAPI endpoint with attempt history | — |
 | `report.py` | Generates these tables from run artifacts | [0010](docs/decisions/0010-generated-results.md) |
+| `diagnostics.py` | Schema-linking recall: the accuracy ceiling, model-free | — |
+
+## Diagnosing before measuring
+
+End-to-end accuracy tells you a configuration is worse, not why. One property can
+be measured with no model at all: if schema linking drops a table the gold query
+needs, that question **cannot** be answered correctly however good the model is,
+because the table is not in the prompt. Recall over the question set is therefore
+a hard ceiling on every schema-linked configuration.
+
+```bash
+python scripts/diagnose_linking.py --root data/bird_mini_dev \
+    --subset subsets/bird_200.json --sweep 3 4 6 8 10
+```
+
+```
+  max_tables   ceiling   schema kept   misses
+           3     ...%          ...%      ...
+           6     ...%          ...%      ...
+```
+
+Free, instant, and it separates "schema linking hurt" from "schema linking hurt
+because `max_tables` was too aggressive" — which are different findings with
+different fixes. Run it before the ablations to choose `max_tables`, and after
+them to attribute a disappointing row.
 
 ## Failure taxonomy
 
@@ -202,7 +227,7 @@ observable is "both sides returned one number and they differ".
 ```bash
 uv venv && uv pip install -e ".[dev,api]"
 
-uv run pytest -q                         # 317 tests
+uv run pytest -q                         # 333 tests
 uv run ruff check . && uv run mypy       # lint + strict types
 uv run python scripts/verify_harness.py  # prove the harness, no data or key needed
 ```
@@ -267,6 +292,9 @@ history** — what was tried, what the database said, and how it recovered.
 - Phase 4 — FastAPI endpoint with attempt history and no raw-SQL route.
 - Phase 5 — generated results tables, ablation orchestrator, failure-report
   generator, CI that fails if the README's numbers drift from the runs.
+- Hardening — HTTP clients validated against both providers' documented response
+  shapes with stubbed sockets, retry policy pinned, dependencies locked,
+  model-free schema-linking diagnostic, operational runbook.
 
 **Not done, and deliberately not faked**
 
