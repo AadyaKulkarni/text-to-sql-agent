@@ -5,15 +5,25 @@ on:
     branches: [main]
   pull_request:
 
-# CI must never call an LLM API: no provider keys are available to these jobs,
-# and the harness is verified against the synthetic benchmark in
-# src/t2sql/synthetic.py instead. See docs/decisions/0005.
+# CI never calls an LLM API. No provider keys are available to these jobs; the
+# harness and the agent are verified against the synthetic benchmark in
+# src/t2sql/synthetic.py and the deterministic FakeProvider.
+# See docs/decisions/0005-ci-without-api-calls.md
 env:
-  T2SQL_ALLOW_NETWORK_MODELS: "0"
+  T2SQL_PROVIDER: "fake"
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Windows is in the matrix because that is where this is developed, and
+        # the query timeout uses interrupt() specifically so it works there -
+        # signal.alarm would not. A Unix-only CI would not catch a regression.
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.12", "3.13"]
+
     steps:
       - uses: actions/checkout@v4
 
@@ -22,8 +32,8 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Set up Python
-        run: uv python install 3.12
+      - name: Set up Python ${{ matrix.python-version }}
+        run: uv python install ${{ matrix.python-version }}
 
       - name: Install dependencies
         run: uv sync --all-extras
@@ -42,3 +52,8 @@ jobs:
 
       - name: Verify evaluation harness
         run: uv run python scripts/verify_harness.py
+
+      - name: README numbers match run artifacts
+        # Fails if a benchmark figure was typed into the README by hand.
+        # See docs/decisions/0010-generated-results.md
+        run: uv run python scripts/build_report.py --check
